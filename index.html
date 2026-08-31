@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Get Your Cash Value Report | zBuyer</title>
+<link rel="icon" type="image/png" href="assets/favicon-z.png">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0E1B33">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --c1:#1D4FD7;--c1d:#1640A8;--navy:#0E1B33;--navy-dd:#0A1426;
+    --acc:#3BA4F4;--cta:#FF6B4A;--cta-d:#F0572F;
+    --ink:#14233D;--muted:#5C6B82;--line:#E4EAF3;--soft:#F4F8FD;--bg:#FFFFFF;
+    --tint:#E7EEFC;--tintink:#1D4FD7;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink);background:var(--navy-dd);-webkit-font-smoothing:antialiased;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+  a{text-decoration:none;color:inherit}
+  img{display:block}
+
+  /* DR landing: content sits HIGH (no vertical centering) — the page is short,
+     so the mobile focus-scroll can't create keyboard room; starting high leaves
+     natural space below the search box for the Smarty suggestion list. */
+  .hero{position:relative;flex:1;display:flex;align-items:flex-start;justify-content:center;text-align:center;min-height:640px}
+  .hero .bgimg{position:absolute;inset:0;background:
+      linear-gradient(180deg,rgba(10,18,33,.72),rgba(13,27,51,.45) 38%,rgba(8,14,26,.86)),
+      url('https://images.unsplash.com/photo-1570129477492-45c003edd2be?auto=format&fit=crop&w=2000&q=80'),
+      linear-gradient(135deg,#13294f,#0a1426);
+      background-size:cover;background-position:center center}
+  /* z-index above the footer's 5 — the Smarty dropdown lives in this
+     stacking context and must paint over the footer on short pages */
+  .hero-inner{position:relative;z-index:30;max-width:820px;padding:0 24px;margin-top:44px}
+  .lp-logo{height:32px;width:auto;margin:0 auto 34px}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;color:#BBD7FB;font-weight:600;font-size:14px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:18px}
+  .eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px rgba(59,164,244,.3)}
+  h1{color:#fff;font-size:60px;line-height:1.05;font-weight:800;letter-spacing:-.03em}
+  h1 span{background:linear-gradient(110deg,transparent 38%,rgba(255,255,255,.88) 50%,transparent 62%),linear-gradient(90deg,#7FC4FF,#3BA4F4);background-size:250% 100%,100% 100%;background-position:130% 0,0 0;background-repeat:no-repeat;-webkit-background-clip:text;background-clip:text;color:transparent;animation:cvshine 4s ease-in-out infinite}@keyframes cvshine{0%{background-position:130% 0,0 0}32%,100%{background-position:-45% 0,0 0}}@media (prefers-reduced-motion:reduce){h1 span{animation:none;background-position:-45% 0,0 0}}
+  .sub{color:#E4ECF6;font-size:19px;margin-top:18px;font-weight:400;opacity:.95}
+  .search{position:relative;margin:34px auto 0;max-width:680px;background:#fff;border-radius:16px;padding:8px 8px 8px 22px;display:flex;align-items:center;gap:14px;box-shadow:0 30px 60px -20px rgba(0,0,0,.45)}
+  .search input{flex:1;border:none;outline:none;font-size:17px;font-family:inherit;color:var(--ink);padding:16px 0}
+  .search input::placeholder{color:#98A6BC}
+  .search button{flex:none;background:var(--cta);color:#fff;border:none;font-family:inherit;font-weight:800;font-size:16px;padding:16px 30px;border-radius:11px;cursor:pointer}
+  /* Post-selection address chip: street prominent, city/state/zip minimized
+     (mirrors the suggestion-list layout). Click it to edit — the input
+     returns with the full address text. */
+  /* When the chip is shown, the box shrinks to fit it (address text +
+     button) instead of holding the full 680px. fit-content + auto margins
+     keep it centered; mobile keeps the stacked full-width layout. */
+  .search.has-pick{width:-moz-fit-content;width:fit-content;min-width:430px}
+  .search .picked{flex:1;min-width:0;text-align:left;cursor:text;padding:5px 26px 5px 0}
+  .search .picked[hidden]{display:none}
+  .search .picked .p-street{display:block;font-size:16.5px;font-weight:600;color:var(--ink);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .search .picked .p-sec{display:block;font-size:12.5px;color:var(--muted);margin-top:1px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .search input.hidden-by-pick{display:none}
+  /* ?zsv=1: Street View preview inside the search card, above the box —
+     wide/short frame (640x200 + tight fov) so the CTA stays near the fold */
+  /* flex-basis must be auto: a % basis overrides the width property, so the
+     +14px bleed never applied and the frame sat 8px left / 22px right.
+     width:0 + %-min-width keeps the photo out of the card's fit-content math
+     (intrinsic sizing ignores % min-widths) — the chip + button alone set the
+     chipped card's width and the photo just spans whatever that is; a fixed
+     height (cover-cropped) shows more house without widening anything. */
+  .search .sv-img{flex:0 0 auto;width:0;min-width:calc(100% + 14px);height:230px;margin-left:-14px;display:block;border-radius:12px;object-fit:cover;margin-bottom:8px}
+  /* display:block above beats the browser's [hidden] rule — without this the
+     photo never hides and its 100%-basis row shoves the input out of the card */
+  .search .sv-img[hidden]{display:none}
+  .search.has-sv{flex-wrap:wrap}
+  /* pin + input + clear share one positioned wrapper so the X (and the pin on
+     mobile) anchor to the input row, not the card — immune to the sv photo */
+  /* basis auto (not 0): with the sv photo shown the box flex-wraps, and a
+     0-basis wrap gets glued onto the photo's line at 0px instead of wrapping */
+  .search .addr-wrap{flex:1 1 auto;min-width:0;position:relative;display:flex;align-items:center;gap:14px}
+  .search .addr-wrap input{padding-right:36px}
+  .search .addr-clear{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:30px;height:30px;display:flex;align-items:center;justify-content:center;border:none;background:none;padding:0;border-radius:50%;cursor:pointer;color:#98A6BC}
+  .search .addr-clear:hover{color:#5B6B82}
+  .search .addr-clear[hidden]{display:none}
+  .search .addr-clear svg{display:block}
+  .ac-list{position:absolute;top:calc(100% + 10px);left:0;right:0;z-index:40;list-style:none;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 26px 54px -18px rgba(0,0,0,.45);overflow:hidden;text-align:left}
+  .ac-list[hidden]{display:none}
+  .ac-list li{display:flex;flex-direction:column;gap:2px;padding:12px 20px;cursor:pointer}
+  .ac-list li:not(:last-child){border-bottom:1px solid var(--soft)}
+  .ac-list li.active,.ac-list li:hover{background:var(--tint)}
+  .ac-list .ac-street{font-size:15.5px;font-weight:600;color:var(--ink)}
+  .ac-list .ac-sec{font-size:13px;color:var(--muted)}
+
+  .lfoot{position:relative;z-index:5;text-align:center;color:#7d90b5;font-size:12.5px;padding:18px 20px 20px;background:var(--navy-dd)}
+  .lfoot a{color:#9fb2d4;text-decoration:underline}
+
+  /* ---- lead modal (same system as the homepage) ---- */
+  /* Legal rail. Desktop: a compact legal line rests at the fold's bottom
+     edge — always visible + clickable, no scroll-down (the fold is exactly
+     one viewport and .lm-below is hidden). Mobile: the card keeps its
+     bottom-anchored feel and scrolling past it reveals .lm-below — the
+     "Step x of 4" indicator in a soft container, then the legal links with
+     room to breathe. Letter-of-the-law placement without parking "Do not
+     sell" under the CTA in thumb territory. Wrappers are pointer-inert so
+     click-off still reaches the backdrop. */
+  .lead-modal{position:fixed;inset:0;z-index:200;display:block;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .lead-modal::-webkit-scrollbar{display:none}
+  .lead-modal[hidden]{display:none}
+  .lm-backdrop{position:fixed;inset:0;background:rgba(8,14,26,.62);backdrop-filter:blur(4px)}
+  .lm-fold{position:relative;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px 20px 56px;pointer-events:none}
+  .lm-card{pointer-events:auto}
+  /* One muted tone + one size for everything on the rail — links included —
+     so nothing competes with the card. Underlines stay (findability). */
+  .lm-peek{position:absolute;left:0;right:0;bottom:0;padding:15px 20px;text-align:center;font-size:12px;line-height:1.5;color:#8296B9;pointer-events:auto}
+  .lm-peek a,.lm-legal a{color:inherit;font-weight:inherit;text-decoration:underline;text-underline-offset:2px;text-decoration-color:rgba(130,150,185,.6)}
+  .lm-peek a:hover,.lm-legal a:hover{color:#AFC2E2}
+  /* position:relative lifts the rail above the fixed backdrop (positioned
+     elements paint over static content — the backdrop would cover it).
+     display:none here — the reveal region is mobile-only (media query). */
+  .lm-below{display:none;position:relative;min-height:46vh;flex-direction:column;align-items:center;text-align:center;padding:26px 16px 34px;pointer-events:none;color:#5D6F93;font-size:12px}
+  .lm-progress{pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:11px;background:rgba(11,21,38,.5);border:1px solid rgba(93,111,147,.22);border-radius:14px;padding:14px 26px}
+  .lm-prog-dots{display:flex;gap:7px}
+  .lm-prog-dot{width:7px;height:7px;border-radius:50%;background:rgba(93,111,147,.32)}
+  .lm-prog-dot.on{background:#5D6F93}
+  /* Once revealed, the links read at full footer strength (#9FB2D4, the
+     page-footer link tone) — only the peek/indicator stay whisper-quiet.
+     Top-packed right under the step container (no auto-centering gap). */
+  .lm-legal{pointer-events:auto;margin:24px 0 0;display:flex;flex-direction:column;align-items:center;gap:28px;padding:0 0 34px;color:#9FB2D4}
+  .lm-legal a{text-decoration-color:rgba(159,178,212,.6)}
+  .lm-card{position:relative;width:100%;max-width:440px;background:#fff;border-radius:20px;padding:30px 30px 24px;box-shadow:0 40px 90px -20px rgba(0,0,0,.55);animation:lmIn .22s ease}
+  @keyframes lmIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.lm-card{animation:none}}
+  .lm-card:focus{outline:none}
+  .lm-x{position:absolute;top:13px;right:15px;border:none;background:none;font-size:26px;line-height:1;color:#9aa7bd;cursor:pointer}
+  .lm-x[hidden]{display:none}
+  .lm-card h3{font-size:23px;font-weight:800;color:var(--ink);margin-top:2px;letter-spacing:-.02em}
+  .lm-sub{font-size:14.5px;color:var(--muted);margin-top:7px;line-height:1.45}
+  .lm-screen[hidden]{display:none}
+  .lm-form{margin-top:20px;display:flex;flex-direction:column;gap:12px}
+  .lm-form input,.lm-final input{width:100%;font-family:inherit;font-size:16px;color:var(--ink);padding:14px 16px;border:1.5px solid var(--line);border-radius:12px;outline:none;background:#fff}
+  .lm-form input:focus,.lm-final input:focus{border-color:var(--c1)}
+  .lm-form input::placeholder,.lm-final input::placeholder{color:#98A6BC}
+  .lm-form input.invalid,.lm-final input.invalid{border-color:#D8442B;background:#FEF6F4}
+  .lm-intent{display:flex;flex-direction:column;gap:8px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:11px 14px 13px}
+  .lm-intent-label{font-size:14.5px;font-weight:800;color:var(--muted);letter-spacing:-.01em;text-align:center}
+  .lm-chips{display:flex;gap:6px}
+  .lm-chip{flex:1;font-family:inherit;font-size:14.5px;font-weight:600;color:var(--muted);background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:9px 0;cursor:pointer;text-align:center}
+  .lm-chip-no{flex:0 0 auto;padding:9px 11px;font-weight:500;color:#9ba8bb}
+  .lm-chip.sel{background:var(--tint);border-color:var(--c1);color:var(--c1)}
+  .lm-chips.invalid .lm-chip:not(.lm-chip-no){border-color:#D8442B;background:#FEF6F4}
+  /* Tune-your-report step: divider between question rows + repairs wedge slider */
+  .lm-divider{border-top:1px solid var(--line);margin:4px 0 2px}
+  .lm-questions .lm-intent{margin-top:16px;text-align:left}
+  .lm-slider{padding:0 6px}
+  .lm-wedge{position:relative;height:52px;margin-top:2px;touch-action:none}
+  /* Inset by half the 16px dial width: a range thumb's center only travels
+     [8px, width-8px], so the wedge ends must match or the wedge reads as
+     extending past the slider's maximum. */
+  /* trapezoid, not triangle: a ~7px baseline at the left end so the dial
+     visibly rests ON the chart at the default stop */
+  .lm-wedge .wedge{position:absolute;left:8px;right:8px;bottom:10px;height:32px;clip-path:polygon(0 100%,0 78%,100% 0,100% 100%);background:linear-gradient(90deg,#E4EAF3 0%,#E4EAF3 100%);border-radius:2px}
+  /* The native range input is invisible (it handles touch/drag/keys); the
+     dial is our own element — iOS Safari ignores custom thumb geometry,
+     which left the dial short of the wedge tip and sunk below its peak.
+     left is computed in lead-modal.js so the dial center tracks exactly
+     [8px, width-8px] — the wedge ends; taller than the wedge everywhere. */
+  .lm-wedge input{-webkit-appearance:none;appearance:none;position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;background:transparent;border:none;border-radius:0;outline:none;opacity:0;cursor:pointer;pointer-events:none}
+  .lm-dial{position:absolute;top:4px;left:0;width:16px;height:44px;border-radius:9px;background:var(--c1);border:3px solid #fff;box-shadow:0 3px 12px rgba(20,35,61,.4);pointer-events:none}
+  .lm-wedge input:focus-visible ~ .lm-dial{box-shadow:0 0 0 5px rgba(29,79,215,.28),0 3px 12px rgba(20,35,61,.4)}
+  .lm-axis{display:flex;justify-content:space-between;color:#9ba8bb;font-size:11px;margin-top:7px;padding:0 22px}
+  .lm-slider-icons{display:flex;justify-content:center;align-items:center;gap:6px;margin-top:5px;min-height:20px;color:var(--c1)}
+  /* the LEFT axis text is live: hammer-blue "none" at rest, then the
+     current level's label; at max it hides and the right edge lights up
+     (bold + color, so the highlight survives colorblindness) */
+  .lm-axis .on{color:var(--c1);font-weight:700}
+  .lm-slider-icons.zero{color:#9ba8bb}
+  .lm-slider-icons.zero svg{animation:lmTwinkle 1.8s ease-in-out infinite}
+  @keyframes lmTwinkle{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.14) rotate(8deg);opacity:.82}}
+  .lm-final h3,.lm-final .lm-sub{text-align:center}
+  .lm-gfx{display:flex;justify-content:center;margin:16px 0 4px}
+  .lm-final input{text-align:center;margin-top:14px}
+  .lm-final .lm-q{font-size:16.5px}
+  .lm-note{font-size:12.5px;font-style:italic;color:var(--muted);text-align:center;margin-top:6px;line-height:1.4}
+  .lm-final .lm-cta{display:block;width:100%;margin-top:18px}
+  .lm-final .lm-disclosure{margin-top:12px;text-align:left}
+  /* prefilled + centered can read as a static chip — the pencil says
+     "editable"; it bows out once the field is focused */
+  .lm-phone-wrap{position:relative;margin-top:14px}
+  .lm-phone-wrap input{margin-top:0}
+  .lm-phone-edit{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:#98A6BC;pointer-events:none}
+  .lm-phone-wrap:focus-within .lm-phone-edit{display:none}
+  .lm-final .lm-nothanks{display:block;margin:12px auto 0}
+  .lm-final .lm-err{margin-top:8px}
+  .lm-nothanks{border:none;background:none;color:var(--muted);font-family:inherit;font-size:14px;cursor:pointer;padding:4px;align-self:center;text-decoration:underline}
+  .lm-err{color:#D8442B;font-size:13.5px;font-weight:600;text-align:center}
+  /* Validation "pop": shake the chip row, bounce the message in. */
+  @keyframes lmShake{0%,100%{transform:translateY(0)}18%{transform:translateY(-6px)}36%{transform:translateY(4px)}54%{transform:translateY(-4px)}72%{transform:translateY(2px)}90%{transform:translateY(-1px)}}
+  .lm-chips.shake{animation:lmShake .4s ease}
+  @keyframes lmErrIn{0%{opacity:0;transform:translateY(4px) scale(.96)}60%{transform:translateY(-1px) scale(1.03)}100%{opacity:1;transform:none}}
+  .lm-err.pop{animation:lmErrIn .28s ease-out;font-weight:700}
+  @media (prefers-reduced-motion:reduce){.lm-chips.shake,.lm-err.pop,.lm-disclosure.lm-inline.shake{animation:none}}
+  /* SomethingSpecial step: free-text + tap-to-add suggestion chips */
+  .lm-textarea{width:100%;font-family:inherit;font-size:16px;color:var(--ink);padding:13px 15px;border:1.5px solid var(--line);border-radius:12px;outline:none;background:#fff;resize:none;margin-top:14px;text-align:left;line-height:1.45}
+  .lm-textarea:focus{border-color:var(--c1)}
+  .lm-textarea::placeholder{color:#98A6BC}
+  /* two fixed rows that flow into columns and scroll horizontally —
+     20 suggestions at the same height as the old five; right-edge fade
+     hints there's more to scroll */
+  .sp-chips{display:flex;flex-direction:column;gap:7px;overflow-x:auto;overflow-y:hidden;margin-top:11px;text-align:left;scrollbar-width:none;-webkit-overflow-scrolling:touch;-webkit-mask-image:linear-gradient(90deg,#000 90%,transparent);mask-image:linear-gradient(90deg,#000 90%,transparent)}
+  .sp-chips::-webkit-scrollbar{display:none}
+  .sp-chips{cursor:grab;user-select:none;-webkit-user-select:none}
+  .sp-chips.dragging{cursor:grabbing}
+  .sp-chips.dragging .sp-chip{cursor:grabbing}
+  .sp-row{display:flex;gap:7px;width:max-content;padding-right:26px}
+  .sp-chip{white-space:nowrap}
+  .sp-chip{font-family:inherit;font-size:13px;font-weight:600;color:var(--muted);background:var(--soft);border:1.5px solid var(--line);border-radius:999px;padding:7px 13px;cursor:pointer}
+  .sp-chip.sel{background:var(--tint);border-color:var(--c1);color:var(--c1)}
+  /* Z-beat interstitial: a one-shot of the logo dance (walk in, rigid
+     spin, lock into the Z) shown between steps — a branded "aligning"
+     beat. Not used before the report; that exit navigates directly. */
+  .lm-zbeat{display:flex;flex-direction:column;align-items:center;padding:36px 0 28px}
+  .lm-zbeat[hidden]{display:none}
+  /* Finale (after the SMS step): the full cycle — in, hold, back out —
+     via 2 alternate iterations; covers the FinalizeLead round-trip. */
+  .lm-zbeat.run-full .zb-pair{animation:zbSpin 1.6s linear 2 alternate both}
+  .lm-zbeat.run-full .zb-w{animation:zbWalkW 1.6s linear 2 alternate both}
+  .lm-zbeat.run-full .zb-b{animation:zbWalkB 1.6s linear 2 alternate both}
+  .zb-pair{transform-origin:100px 100px;transform:rotate(395deg)}
+  .zb-w{transform:translate(99px,-180px)}
+  .zb-b{transform:translate(-99px,180px)}
+  .lm-zbeat.run .zb-pair{animation:zbSpin 1.5s linear forwards}
+  .lm-zbeat.run .zb-w{animation:zbWalkW 1.5s linear forwards}
+  .lm-zbeat.run .zb-b{animation:zbWalkB 1.5s linear forwards}
+  @keyframes zbSpin{0%{transform:rotate(395deg)}25%{transform:rotate(395deg);animation-timing-function:cubic-bezier(.42,.05,.35,1)}92%,100%{transform:rotate(0deg)}}
+  @keyframes zbWalkW{0%{transform:translate(99px,-180px);animation-timing-function:cubic-bezier(.2,.6,.3,1)}40%,100%{transform:translate(0,0)}}
+  @keyframes zbWalkB{0%{transform:translate(-99px,180px);animation-timing-function:cubic-bezier(.2,.6,.3,1)}40%,100%{transform:translate(0,0)}}
+  @media (prefers-reduced-motion:reduce){.zb-pair,.zb-w,.zb-b{transform:none!important;animation:none!important}}
+  .lm-err[hidden]{display:none}
+  .lm-disclosure{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:13px 15px;display:flex;flex-direction:column;gap:8px}
+  .lm-matched{font-size:11px;line-height:1.5;color:#7d8ca4}
+  .lm-matched b{color:var(--muted);font-weight:700}
+  .lm-matched .lm-optin{display:flex;align-items:center;gap:7px;margin-top:5px;cursor:pointer}
+  .lm-matched .lm-optin input{margin:0;accent-color:var(--c1)}
+  .lm-consent{font-size:11px;line-height:1.5;color:#7d8ca4;margin:0}
+  /* carrier boilerplate rides inside the contact paragraph in bold;
+     recipient names read plain (unbolded 2026-07-27) */
+  .lm-consent .lm-carrier{font-weight:700}
+  .lm-matched .lm-names{font-weight:400;color:inherit}
+  /* the agreement line lives OUTSIDE the box — centered between it and the CTA */
+  .lm-agree{font-size:11.5px;line-height:1.5;color:#7d8ca4;text-align:center;margin:0}
+  .lm-agree a{color:var(--c1);font-weight:600;text-decoration:underline}
+  .lm-consent a{color:var(--c1);font-weight:600;text-decoration:underline}
+  /* Inline-consent variant (?terms=inline / inline-maxsold): first-person
+     terms with an oversized checkbox floated top-left — the text wraps
+     around it. The whole box toggles the check (links exempt); checked
+     darkens the box a touch; invalid gets the chip-row treatment. */
+  .lm-disclosure.lm-inline{cursor:pointer;user-select:none;-webkit-user-select:none;transition:background .15s ease,border-color .15s ease;padding-top:11px}
+  .lm-disclosure.lm-inline.checked{background:#EAF0F8;border-color:#D6DFEC}
+  .lm-disclosure.lm-inline.invalid{border-color:#D8442B;background:#FEF6F4}
+  .lm-disclosure.lm-inline.shake{animation:lmShake .4s ease}
+  .lm-disclosure.lm-inline .lm-consent{line-height:1.35}
+  /* Terms/Privacy repeat in the page footer — keep these findable
+     (underline stays) but way quieter than the standard link blue. */
+  .lm-disclosure.lm-inline .lm-consent a{color:#7d8ba1;font-weight:500}
+  /* input.lm-check must out-rank the generic .lm-form input sizing */
+  .lm-form input.lm-check{float:left;width:19px;height:19px;margin:3px 9px 2px 0;padding:0;border:none;border-radius:4px;background:none;accent-color:var(--c1);cursor:pointer}
+  .lm-cta{margin-top:4px;background:var(--cta);color:#fff;border:none;font-family:inherit;font-weight:800;font-size:16.5px;padding:16px;border-radius:12px;cursor:pointer}
+  .lm-cta:hover{background:var(--cta-d)}
+  @media (max-width:560px){
+    /* Mobile: no always-visible line (thumb territory stays clean) — the
+       rail is the scroll-down reveal past the bottom-anchored card. */
+    .lm-peek{display:none}
+    .lm-below{display:flex}
+    .lm-fold{padding:12px;align-items:flex-start}
+    /* margin-top:auto bottom-anchors every step (thumb reach) but collapses
+       to 0 when the card is taller than the viewport (top stays scrollable). */
+    .lm-card{max-width:none;max-height:none;padding:18px 16px 16px;border-radius:18px;margin-top:auto}
+    .lm-card h3{font-size:19px}
+    .lm-sub{font-size:13.5px;margin-top:5px;line-height:1.4}
+    .lm-form{margin-top:12px;gap:8px}
+    .lm-form input,.lm-final input{padding:12px 14px}
+    .lm-intent{padding:9px 10px 11px;gap:7px}
+    .lm-chip{font-size:14px;padding:8px 0}
+    .lm-chip-no{padding:8px 9px}
+    .lm-disclosure{padding:10px 12px;gap:5px}
+    .lm-matched,.lm-consent{font-size:10.5px;line-height:1.42}
+    .lm-agree{font-size:11px}
+    .lm-cta{padding:14px;font-size:16px}
+    .lm-nothanks{padding:2px}
+    .lm-gfx{margin:14px 0 2px}
+  }
+  @media (max-width:768px){
+    .hero{min-height:560px}
+    .hero-inner{margin-top:26px;padding:0 18px}
+    .lp-logo{height:27px;margin-bottom:24px}
+    h1{font-size:clamp(42px,11vw,50px)}
+    .sub{font-size:16.5px;margin-top:14px}
+    .search{flex-direction:column;align-items:stretch;gap:10px;padding:14px;border-radius:18px}
+    .search .pin{display:block;position:absolute;top:50%;left:16px;transform:translateY(-50%);width:22px;height:22px;z-index:2}
+    .search input{border:1.5px solid var(--line);border-radius:11px;background:var(--soft);padding:15px 16px 15px 48px;font-size:16px;text-align:left}
+    .search .addr-wrap input{padding-right:44px}
+    .search .addr-clear{right:10px}
+    /* chip mirrors the input's mobile footprint (incl. room for the pin) */
+    .search .picked{border:1.5px solid var(--line);border-radius:11px;background:var(--soft);padding:9px 16px 9px 48px}
+    .search input::placeholder{color:#8597AE}
+    .search button{width:100%;padding:16px;font-size:16px}
+    .search.has-pick{width:auto;min-width:0}
+    .search .sv-img{width:100%;min-width:0;margin-left:0;height:190px}
+  }
+</style>
+</head>
+<body data-dr>
+
+  <header class="hero">
+    <div class="bgimg"></div>
+    <div class="hero-inner">
+      <img class="lp-logo" src="assets/logo-blue-dark.png" alt="zBuyer">
+      <div class="eyebrow"><span class="dot"></span>No fees · No obligation · 100% free</div>
+      <h1>See your home's<br><span>cash value</span> today.</h1>
+      <p class="sub">Your report blends pricing models with local agent and investor insight to pinpoint your home's cash value.</p>
+      <form class="search" onsubmit="return false">
+        <div class="addr-wrap">
+          <svg class="pin" width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z" stroke="#1D4FD7" stroke-width="2"/><circle cx="12" cy="10" r="2.6" stroke="#1D4FD7" stroke-width="2"/></svg>
+          <input id="addr" placeholder="Enter your home address" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="addr-suggestions">
+          <button type="button" class="addr-clear" id="addrClear" hidden aria-label="Clear address"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+        </div>
+        <button>Get my cash value report &rarr;</button>
+        <ul id="addr-suggestions" class="ac-list" role="listbox" hidden></ul>
+      </form>
+    </div>
+  </header>
+
+  <footer class="lfoot">© 2026 zBuyer. All rights reserved. · <a href="terms-classic-blue.html">Terms of Service</a> · <a href="privacy-classic-blue.html">Privacy Policy</a> · <a href="privacy-classic-blue.html#do-not-sell">Do Not Sell or Share My Personal Information</a></footer>
+
+  <div class="lead-modal" id="leadModal" hidden>
+    <div class="lm-backdrop"></div><!-- no data-close: clicking off must not dismiss -->
+    <div class="lm-fold">
+    <div class="lm-card" role="dialog" aria-modal="true" aria-labelledby="lm-title" tabindex="-1">
+      <button class="lm-x" type="button" data-close aria-label="Close">&times;</button>
+
+      <div class="lm-screen" data-screen="contact">
+        <h3 id="lm-title">Request Cash Value Estimate</h3>
+        <p class="lm-sub">We combine automated valuation models with local expert knowledge to estimate your home&rsquo;s cash value.</p>
+        <!-- TrustedForm tagged consent: the form is the OFFER; inputs, the
+             consent language, waiver spans, advertiser names, and the submit
+             button carry data-tf-element-role tags so the cert certifies
+             exactly what was shown and agreed to. -->
+        <form class="lm-form" id="leadForm" novalidate data-tf-element-role="offer">
+          <input name="name" type="text" placeholder="Full name" autocomplete="name" data-tf-element-role="consent-grantor-name">
+          <input name="phone" id="leadPhone" type="tel" inputmode="tel" placeholder="Phone number" autocomplete="tel" data-tf-element-role="consent-grantor-phone">
+          <input name="email" type="email" placeholder="Email address" autocomplete="email" data-tf-element-role="consent-grantor-email">
+          <p class="lm-err" id="leadErr" hidden></p>
+          <div class="lm-disclosure" data-tf-element-role="consent-language">
+            <!-- the standalone matched line is hidden by default (2026-07-30):
+                 the names live inside the consent sentence (.lm-cons-pros). It
+                 returns only when GetContactOptInNames renders per-pro
+                 checkboxes — then it IS the selection UI. -->
+            <p class="lm-matched" hidden><b>Matched real estate pro:</b> <b class="lm-names">Jason Dalbey (BHHS The Preferred Realty)</b></p>
+            <p class="lm-consent">By clicking &ldquo;Continue,&rdquo; you give <span data-tf-element-role="consent-advertiser-name" id="consAdvertiser">zBuyer and <span class="lm-cons-pros">Jason Dalbey (BHHS The Preferred Realty)</span></span> your express written consent to contact you <span data-tf-element-role="contact-method">by phone, text, and email</span>, including marketing and AI-generated messages about your property at the number provided. <span data-tf-element-role="consent-grantor-waived-regulated-technologies">This contact may use an autodialer or an artificial, prerecorded, or AI-generated voice</span>, and <span data-tf-element-role="consent-grantor-waived-dnc">may occur even if your number is on a Do Not Call list</span>. <span data-tf-element-role="consent-grantor-waived-purchase-condition">Consent is not a condition of purchase.</span> <span class="lm-carrier">Msg frequency varies. Msg &amp; data rates may apply.</span></p>
+          </div>
+          <p class="lm-agree" data-tf-element-role="consent-language">By clicking Continue, you agree to the <a href="terms-classic-blue.html" target="_blank" rel="noopener">Terms</a> and <a href="privacy-classic-blue.html" target="_blank" rel="noopener">Privacy Policy</a></p>
+          <button type="submit" class="lm-cta" data-tf-element-role="submit">Continue &rarr;</button>
+        </form>
+      </div>
+
+      <div class="lm-screen lm-final lm-questions" data-screen="questions" hidden>
+        <h3>Tune your cash value</h3>
+        <p class="lm-sub">Your answers shape what your report highlights.</p>
+        <div class="lm-intent">
+          <span class="lm-intent-label" id="intentLabel">Open to selling?</span>
+          <div class="lm-chips" id="intentChips" role="radiogroup" aria-labelledby="intentLabel">
+            <button type="button" class="lm-chip" role="radio" aria-checked="false" data-val="now">Now</button>
+            <button type="button" class="lm-chip" role="radio" aria-checked="false" data-val="soon">Soon</button>
+            <button type="button" class="lm-chip" role="radio" aria-checked="false" data-val="eventually">Eventually</button>
+            <button type="button" class="lm-chip lm-chip-no" role="radio" aria-checked="false" data-val="no">No</button>
+          </div>
+          <div class="lm-divider"></div>
+          <span class="lm-intent-label" id="focusLabel">What should your report focus on?</span>
+          <div class="lm-chips" id="focusChips" role="radiogroup" aria-labelledby="focusLabel">
+            <button type="button" class="lm-chip" role="radio" aria-checked="false">Fast cash</button>
+            <button type="button" class="lm-chip sel" role="radio" aria-checked="true">Both</button>
+            <button type="button" class="lm-chip" role="radio" aria-checked="false">Top price</button>
+          </div>
+          <div class="lm-divider"></div>
+          <span class="lm-intent-label">Any repairs needed?</span>
+          <div class="lm-slider">
+            <div class="lm-wedge">
+              <div class="wedge" id="repairsWedge"></div>
+              <input type="range" id="repairsSlider" min="0" max="20" step="1" value="0" aria-label="How many repairs does the home need?">
+              <div class="lm-dial" id="repairsDial"></div>
+            </div>
+            <div class="lm-axis"><span class="on" id="repairsLo">none</span><span id="repairsHi">a full remodel</span></div>
+            <div class="lm-slider-icons zero" id="repairsVal"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="#F5A623" d="M12 2.5l2.2 6.7L21 11.4l-6.8 2.2L12 20.3l-2.2-6.7L3 11.4l6.8-2.2z"/><path fill="#FFC957" d="M19.2 2l.8 2.3 2.3.8-2.3.8-.8 2.3-.8-2.3-2.3-.8 2.3-.8z"/><path fill="#FFD98A" d="M5.6 16.8l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6z"/></svg></div>
+          </div>
+        </div>
+        <p class="lm-err" id="qErr" hidden></p>
+        <button type="button" class="lm-cta" id="qContinue">Continue &rarr;</button>
+      </div>
+
+      <div class="lm-screen lm-zbeat" data-screen="zbeat" hidden>
+        <svg viewBox="0 0 200 200" width="150" height="150" aria-hidden="true">
+          <defs>
+            <radialGradient id="zbStage" cx="50%" cy="44%" r="68%">
+              <stop offset="0%" stop-color="#172A4E"/><stop offset="100%" stop-color="#0E1B33"/>
+            </radialGradient>
+            <clipPath id="zbClip"><circle cx="100" cy="100" r="96"/></clipPath>
+          </defs>
+          <circle cx="100" cy="100" r="96" fill="url(#zbStage)"/>
+          <g clip-path="url(#zbClip)">
+            <g class="zb-pair">
+              <g class="zb-piece zb-w"><polygon fill="#FFFFFF" points="40,42 128,42 64,158 39,158 95,68 40,68"/></g>
+              <g class="zb-piece zb-b"><polygon fill="#3BA4F4" points="160,158 72,158 136,42 161,42 105,132 160,132"/></g>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <!-- second TrustedForm OFFER: the SMS opt-in is its own consent moment -->
+      <div class="lm-screen lm-final" data-screen="textreport" hidden data-tf-element-role="offer">
+        <h3>Access your report anytime</h3>
+        <div class="lm-gfx">
+          <svg width="170" height="118" viewBox="0 0 170 118" fill="none" aria-hidden="true">
+            <circle cx="85" cy="59" r="46" fill="#E7EEFC"/>
+            <circle cx="85" cy="59" r="28" fill="#FFFFFF" stroke="#14233D" stroke-width="5"/>
+            <path d="M85 59V44" stroke="#1D4FD7" stroke-width="4" stroke-linecap="round"/>
+            <path d="M85 59l10 7" stroke="#3BA4F4" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="85" cy="59" r="3.2" fill="#14233D"/>
+            <!-- "later" cue: a short clockwise sweep off the face -->
+            <path d="M119 36a42 42 0 0 1 8 23" stroke="#3BA4F4" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+            <path d="M123 55l4 6 5-6" stroke="#3BA4F4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <path d="M27 34v12M21 40h12" stroke="#3BA4F4" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M150 78v10M145 83h10" stroke="#C7DFFB" stroke-width="2.4" stroke-linecap="round"/>
+            <circle cx="38" cy="86" r="3.4" fill="#CDE3FB"/>
+            <circle cx="52" cy="18" r="2.8" fill="#C7DFFB"/>
+          </svg>
+        </div>
+        <p class="lm-sub lm-q">Check anytime. We&rsquo;ll text the link.</p>
+        <div class="lm-phone-wrap">
+          <input id="textPhone" type="tel" inputmode="tel" placeholder="Phone number" autocomplete="tel" aria-label="Mobile number" data-tf-element-role="consent-grantor-phone">
+          <svg class="lm-phone-edit" width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M13.5 6.5l3 3" stroke="currentColor" stroke-width="2"/></svg>
+        </div>
+        <p class="lm-err" id="textErr" hidden></p>
+        <div class="lm-disclosure" data-tf-element-role="consent-language">
+          <p class="lm-consent">By clicking &ldquo;Send my Report,&rdquo; you agree to receive <span data-tf-element-role="contact-method">automated texts</span> from <span data-tf-element-role="consent-advertiser-name">zBuyer</span> with your report link, including marketing and AI-generated messages, at the number above. Msg frequency varies. Msg &amp; data rates may apply. Reply HELP for help or STOP to cancel.</p>
+        </div>
+        <button type="button" class="lm-cta" id="textReport" data-tf-element-role="submit">Send my Report &rarr;</button>
+        <button type="button" class="lm-nothanks" id="noText">No thanks, don&rsquo;t send my report</button>
+      </div>
+
+      <div class="lm-screen lm-final" data-screen="allset" hidden>
+        <h3>You&rsquo;re all set!</h3>
+        <div class="lm-gfx">
+          <svg width="170" height="118" viewBox="0 0 170 118" fill="none" aria-hidden="true">
+            <circle cx="85" cy="59" r="46" fill="#E7EEFC"/>
+            <!-- fingers wrapping the phone's left edge from behind -->
+            <rect x="60" y="41" width="13" height="9" rx="4.5" fill="#F0BE96"/>
+            <rect x="60" y="52" width="13" height="9" rx="4.5" fill="#F0BE96"/>
+            <rect x="60" y="63" width="13" height="9" rx="4.5" fill="#F0BE96"/>
+            <!-- palm/wrist cradling the bottom -->
+            <path d="M79 74h23c3.5 0 6 2.5 6 6v6c0 5-4 9-9 9h-13c-4 0-7-3-7-7V74z" fill="#F5C9A2"/>
+            <!-- phone -->
+            <rect x="68" y="22" width="36" height="62" rx="7" fill="#14233D"/>
+            <rect x="72" y="28" width="28" height="46" rx="3" fill="#FFFFFF"/>
+            <circle cx="86" cy="42" r="7.5" fill="#3BA4F4"/>
+            <path d="M82.8 42l2.5 2.5 4.2-4.6" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="77" y="55" width="18" height="3" rx="1.5" fill="#D9E4F5"/>
+            <rect x="77" y="62" width="12" height="3" rx="1.5" fill="#D9E4F5"/>
+            <!-- thumb resting over the front corner -->
+            <path d="M101 63c4.5 1 7.5 5 6.5 9.5-.8 3.8-4.5 6.3-8.5 5.4l-6-1.4c-3-1-5-4-4-7s4-5 7-4.5z" fill="#F5C9A2"/>
+            <!-- sparkles: same family as the old checkmark graphic -->
+            <path d="M27 34v12M21 40h12" stroke="#3BA4F4" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M142 22v9M137.5 26.5h9" stroke="#3BA4F4" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M150 78v10M145 83h10" stroke="#C7DFFB" stroke-width="2.4" stroke-linecap="round"/>
+            <circle cx="38" cy="86" r="3.4" fill="#CDE3FB"/>
+            <circle cx="132" cy="52" r="2.6" fill="#CDE3FB"/>
+            <circle cx="52" cy="18" r="2.8" fill="#C7DFFB"/>
+          </svg>
+        </div>
+        <p class="lm-sub lm-q"><span id="allsetWho">A local expert</span> will be in touch shortly to discuss your cash value and your best selling options.</p>
+        <button type="button" class="lm-cta" id="toSms">View my Report &rarr;</button>
+        <button type="button" class="lm-nothanks" id="noContact">Do not contact me</button>
+      </div>
+
+      <div class="lm-screen lm-final" data-screen="special" hidden>
+        <h3>Anything else we should know?</h3>
+        <p class="lm-sub lm-q">Upgrades or features that could affect your value &mdash; totally optional.</p>
+        <textarea id="specialText" class="lm-textarea" rows="3" placeholder="Type anything worth factoring in&hellip;"></textarea>
+        <div class="sp-chips" id="specialChips" aria-label="Common features">
+          <div class="sp-row"><button type="button" class="sp-chip">Solar panels</button><button type="button" class="sp-chip">New roof</button><button type="button" class="sp-chip">Finished basement</button><button type="button" class="sp-chip">Hardwood floors</button><button type="button" class="sp-chip">Large lot</button><button type="button" class="sp-chip">Mother-in-law suite</button><button type="button" class="sp-chip">New windows</button><button type="button" class="sp-chip">RV parking</button><button type="button" class="sp-chip">Smart home</button><button type="button" class="sp-chip">Sprinkler system</button></div>
+          <div class="sp-row"><button type="button" class="sp-chip">Pool</button><button type="button" class="sp-chip">Remodeled kitchen</button><button type="button" class="sp-chip">New HVAC</button><button type="button" class="sp-chip">Updated bathrooms</button><button type="button" class="sp-chip">Garage workshop</button><button type="button" class="sp-chip">Fenced yard</button><button type="button" class="sp-chip">Corner lot</button><button type="button" class="sp-chip">Deck / patio</button><button type="button" class="sp-chip">Fireplace</button><button type="button" class="sp-chip">Storm shelter</button></div>
+        </div>
+        <button type="button" class="lm-cta" id="viewReport">Continue &rarr;</button>
+      </div>
+    </div>
+    <p class="lm-peek">&copy; 2026 zBuyer &middot; <a href="terms-classic-blue.html" target="_blank" rel="noopener">Terms</a> &middot; <a href="privacy-classic-blue.html" target="_blank" rel="noopener">Privacy</a> &middot; <a href="privacy-classic-blue.html#do-not-sell" target="_blank" rel="noopener">Do Not Sell or Share My Personal Information</a></p>
+    </div>
+    <div class="lm-below">
+      <div class="lm-progress">
+        <span class="lm-prog-dots" aria-hidden="true"><span class="lm-prog-dot on"></span><span class="lm-prog-dot"></span><span class="lm-prog-dot"></span><span class="lm-prog-dot"></span><span class="lm-prog-dot"></span></span>
+        <span class="lm-prog-text">Step 1 of 5</span>
+      </div>
+      <div class="lm-legal" role="navigation" aria-label="Legal">
+        <a href="terms-classic-blue.html" target="_blank" rel="noopener">Terms of Service</a>
+        <a href="privacy-classic-blue.html" target="_blank" rel="noopener">Privacy Policy</a>
+        <a href="privacy-classic-blue.html#do-not-sell" target="_blank" rel="noopener">Do Not Sell or Share My Personal Information</a>
+        <span>&copy; 2026 zBuyer. All rights reserved.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TrustedForm: certifies the consent capture; injects a hidden
+       xxTrustedFormCertUrl input into the lead form, which is saved to the
+       lead as trustedform.com_CertURL on contact-form submit. -->
+  <script>
+  (function () {
+    var tf = document.createElement("script");
+    tf.type = "text/javascript"; tf.async = true;
+    tf.src = "https://api.trustedform.com/trustedform.js?field=xxTrustedFormCertUrl&use_tagged_consent=true&l=" +
+      new Date().getTime() + Math.random();
+    var s = document.getElementsByTagName("script")[0];
+    s.parentNode.insertBefore(tf, s);
+  })();
+  </script>
+  <noscript><img src="https://api.trustedform.com/ns.gif"></noscript>
+  <script src="assets/pulse-config.js"></script>
+  <script src="assets/pulse-api.js"></script>
+  <script src="assets/smarty-config.js"></script>
+  <script src="assets/google-config.js"></script>
+  <script src="assets/address-autocomplete.js"></script>
+  <script src="assets/lead-modal.js"></script>
+  <!-- Street View hero background — off for now; uncomment to re-enable.
+  <script src="assets/streetview-config.js"></script>
+  <script src="assets/streetview-bg.js"></script>
+  -->
+</body>
+</html>
