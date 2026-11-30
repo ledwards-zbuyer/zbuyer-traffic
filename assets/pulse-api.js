@@ -54,7 +54,7 @@
     tcpaTerms: "trustedform.com_TCPATerms",       // the disclosure+consent text displayed
     tfCertURL: "trustedform.com_CertURL",         // BARE TrustedForm cert token (server rebuilds the cert URL to claim)
     optInContact: "OptInContactID",               // one save per opted-in contact
-    listedQuestion: "ListedQuestion",             // from OnboardAPI later; defaults "No"
+    // ListedQuestion: never sent from the client (removed 2026-09-14, Lucas)
     realtorOpt: "RealtorOpt",                     // "ok" on the all-set step's CTA
     dnc: "DNC",                                   // "true" on "Do not contact me" (no RealtorOpt then)
     smsOptIn: "SMSOptIn",                         // "true"/"false" from the Access-anytime step

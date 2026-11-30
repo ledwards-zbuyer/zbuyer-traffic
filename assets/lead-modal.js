@@ -5,6 +5,17 @@
  * Step 3 (allset): confirmation — a local expert will be in touch. No ask.
  * Step 4 (sms): optional — text the report link to their mobile.
  * The final buttons navigate to the demo report page. Vanilla JS, no deps.
+ * ?engaged=1 (2026-11-16): contact -> questions -> report; the questions
+ *   step records RealtorOpt and SMSOptIn itself (see ENGAGED below).
+ * ?engaged=1 (REDEFINED 2026-11-30, the mini path): ONE submit. A link-verified address skips the hero and
+ *   opens the contact form with the address in a quiet line above it (edit
+ *   link returns to the hero form, then back here). The form carries the
+ *   timeframe chips (required; &ztf=Now|Soon|Eventually pre-answers them and
+ *   hides the chips). Submit fires every lifecycle field, then the
+ *   optional additional-info (notes) step; its Continue saves the notes,
+ *   finalizes, fires the RCS end hook, tries window.close() (works only where
+ *   the host lets a script close the window) and otherwise lands on
+ *   thankyou.html (View my report). See ONE below.
  */
 (function () {
   var modal = document.getElementById("leadModal");
@@ -60,6 +71,37 @@
   // ?sms=0|off|no|false skips the Access-anytime (SMS) step — the flow goes
   // notes -> all-set directly, as in the automatic-texting era. Default: shown.
   var SMS_STEP = !/[?&]sms=(0|off|no|false)\b/i.test(window.location.search);
+  // ?engaged=1|on|yes|true (Lucas 2026-11-16): the short path. The questions
+  // step (timeframe + report purpose + repairs) is the last ask: it records
+  // RealtorOpt=ok and SMSOptIn=true itself (the contact step's number is the
+  // SMS number) and hands straight off to the report via the finale
+  // interstitial. The notes, Access-anytime and all-set steps never show.
+  // Flow: address -> contact -> questions -> report.
+  var ENGAGED = /[?&]engaged=(1|on|yes|true)\b/i.test(window.location.search);
+  // The mini path = ?engaged=1 (Lucas 2026-11-30: no new flag; the 11-16
+  // contact -> questions -> report flow is replaced by this one-submit flow;
+  // every other link keeps the original path untouched). Fields fired
+  // at the single submit (the import sweep needs AddressSubmitClicked /
+  // ContactFormSubmit and a Zip, the proc needs a RealtorOpt value, the
+  // timeframe is required here): AddressSubmitClicked, ContactFormDisplayed,
+  // name/phone/email, ContactFormSubmit, the TCPA text, the TrustedForm cert,
+  // OptInContactID per named pro, SellingTimeFrame, RealtorOpt=ok and
+  // SMSOptIn=true (the person already opted in to zBuyer's texts to get here;
+  // the contact number is the SMS number). Then the optional notes step,
+  // FinalizeLead, the RCS end hook, a window.close() attempt, thankyou.html.
+  var ONE = ENGAGED;
+  var THANKYOU_PAGE = "thankyou.html";
+  // &ztf=Now|Soon|Eventually (case-insensitive) pre-answers the timeframe on
+  // the mini path: SellingTimeFrame is saved at the contact submit and the
+  // chips stay hidden; any other value (or none) shows the chips, required.
+  var ZTF = (function () {
+    var v = (new URLSearchParams(window.location.search).get("ztf") || "").trim().toLowerCase();
+    return { now: "Now", soon: "Soon", eventually: "Eventually" }[v] || "";
+  })();
+  // &zreason=<text> (mini path only): saved verbatim as WhySelling on the
+  // contact submit (the field the report-focus chip normally fills). Trimmed,
+  // capped at 200 characters, nothing saved when absent.
+  var ZREASON = (new URLSearchParams(window.location.search).get("zreason") || "").trim().slice(0, 200);
   // ?dnc=0|off|no|false hides the all-set step's "Do not contact me" link.
   // Default: shown. remove(), not [hidden] — .lm-final .lm-nothanks sets
   // display:block, which would override the hidden attribute.
@@ -71,13 +113,19 @@
   // Legal rail below the fold: "Step x of N" + dots (N = dot count in the
   // markup). The zbeat interstitial isn't a step — it keeps the previous
   // reading.
-  var STEP_NUM = SMS_STEP
-    ? { contact: 1, questions: 2, special: 3, textreport: 4, allset: 5 }
-    : { contact: 1, questions: 2, special: 3, allset: 4 };
+  var STEP_NUM = ONE
+    ? { contact: 1, special: 2 }
+    : ENGAGED
+    ? { contact: 1, questions: 2 }
+    : SMS_STEP
+      ? { contact: 1, questions: 2, special: 3, textreport: 4, allset: 5 }
+      : { contact: 1, questions: 2, special: 3, allset: 4 };
   var progText = modal.querySelector(".lm-prog-text");
   var progDots = modal.querySelectorAll(".lm-prog-dot");
-  if (!SMS_STEP && progDots.length) {
-    progDots[progDots.length - 1].remove(); // the rail counts 4 steps now
+  // The rail carries 5 dots in the markup; drop the ones the flow never reaches.
+  var STEP_COUNT = ONE ? 2 : (ENGAGED ? 2 : (SMS_STEP ? 5 : 4));
+  while (progDots.length > STEP_COUNT) {
+    progDots[progDots.length - 1].remove();
     progDots = modal.querySelectorAll(".lm-prog-dot");
   }
   function show(name) {
@@ -303,6 +351,96 @@
     });
   }
 
+  // ---- one-submit path: the timeframe chips live on the contact form ----
+  var addrLine = document.getElementById("lmAddr");
+  var addrTxt = document.getElementById("lmAddrTxt");
+  var addrEdit = document.getElementById("lmAddrEdit");
+  var editing = false; // the edit link was used: the next verified address returns here
+  if (ONE) {
+    var intentLabelEl = document.getElementById("intentLabel");
+    var holder = document.createElement("div");
+    holder.className = "lm-intent";
+    if (intentLabelEl) holder.appendChild(intentLabelEl);
+    holder.appendChild(chipsWrap);
+    // Above the consent box: the ask comes before the terms, as on the questions step.
+    var disclosureEl = form.querySelector(".lm-disclosure");
+    form.insertBefore(holder, disclosureEl || form.querySelector(".lm-cta"));
+    if (ZTF) {
+      // Pre-answered from the link: select the matching chip for the record,
+      // hide the ask, and let the submit save it as SellingTimeFrame.
+      chips.forEach(function (c) {
+        var hit = c.textContent.trim().toLowerCase() === ZTF.toLowerCase();
+        c.classList.toggle("sel", hit);
+        c.setAttribute("aria-checked", hit ? "true" : "false");
+        if (hit) { intentValue = c.getAttribute("data-val") || ZTF.toLowerCase(); intentLabel = ZTF; }
+      });
+      if (!intentValue) { intentValue = ZTF.toLowerCase(); intentLabel = ZTF; }
+      holder.hidden = true; holder.style.display = "none"; // the .lm-intent display rule would override [hidden]
+      if (P) psave(P.F.sellingTimeFrame, ZTF);
+    }
+    if (addrLine) addrLine.hidden = false;
+    // No close X on the one-form path (Lucas 2026-11-30): the form is the whole
+    // ask; Escape stays inert here too.
+    if (xBtn) { xBtn.remove(); xBtn = null; }
+    // The single CTA reads "Request Cash Value" (counsel's wording, as on the live path); the consent sentence and
+    // the terms line name the same word. Text nodes only - the TrustedForm
+    // role spans inside the consent paragraph stay intact.
+    var cta = form.querySelector(".lm-cta");
+    if (cta) cta.innerHTML = "Request Cash Value &rarr;";
+    var renameClick = function (root) {
+      if (!root) return;
+      var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false), n;
+      while ((n = walker.nextNode())) {
+        if (n.nodeValue.indexOf("Continue") !== -1) n.nodeValue = n.nodeValue.replace(/“Continue,”/g, "“Request Cash Value,”").replace(/\bContinue\b/g, "Request Cash Value");
+      }
+    };
+    renameClick(form.querySelector(".lm-consent"));
+    renameClick(form.querySelector(".lm-agree"));
+    // The terms line stays on ONE line: no wrapping, and the font shrinks (to a
+    // floor) until the sentence fits the card - re-measured on open and resize.
+    var agreeEl = form.querySelector(".lm-agree");
+    var fitAgree = function () {
+      if (!agreeEl || modal.hidden) return;
+      agreeEl.classList.add("lm-agree-one");
+      var size = 11.5;
+      agreeEl.style.fontSize = size + "px";
+      while (agreeEl.scrollWidth > agreeEl.clientWidth && size > 8.5) { size -= 0.25; agreeEl.style.fontSize = size + "px"; }
+    };
+    window.addEventListener("resize", fitAgree);
+    document.addEventListener("zb:address", function () { setTimeout(fitAgree, 0); });
+    heroForm.addEventListener("submit", function () { setTimeout(fitAgree, 0); });
+    var setAddrLine = function (street, sec) {
+      // Two lines: the street, then city, state ZIP (one line when no second part).
+      if (!addrTxt) return;
+      addrTxt.textContent = "";
+      var s1 = document.createElement("span"); s1.className = "lm-addr-street"; s1.textContent = street;
+      addrTxt.appendChild(s1);
+      if (sec) { var s2 = document.createElement("span"); s2.className = "lm-addr-sec"; s2.textContent = sec; addrTxt.appendChild(s2); }
+    };
+    // A verified address (prepop chain, manual pick, Google fallback) opens the
+    // contact form directly - the hero's CTA is never the gate on this path.
+    document.addEventListener("zb:address", function (e) {
+      var d = (e && e.detail) || {};
+      setAddrLine(d.street || addr.value.trim(), d.sec || "");
+      if (modal.hidden) {
+        if (P) { psave(P.F.addressSubmitClicked, "true"); psave(P.F.contactFormDisplayed, "true"); }
+        open();
+      }
+      editing = false;
+    });
+    // No usable address on the link: the hero form stays, as today.
+    document.addEventListener("zb:address-none", function () { editing = false; });
+    if (addrEdit) addrEdit.addEventListener("click", function (e) {
+      e.preventDefault();
+      editing = true;
+      close();
+      // Re-open the hero box for typing: the picked chip's own click does that.
+      var pick = heroForm.querySelector(".picked");
+      if (pick && !pick.hidden) pick.click(); else addr.focus();
+      window.scrollTo(0, 0);
+    });
+  }
+
   // ---- intent chips ----
   chips.forEach(function (chip) {
     chip.addEventListener("click", function () {
@@ -449,6 +587,15 @@
         if (focusLabel) psave(P.F.whySelling, focusLabel);
         if (repairsTouched) psave(P.F.repairsNeeded, REPAIR_LABELS[repairLevel()]);
       }
+      if (ENGAGED) {
+        // Short path: this step stands in for the all-set (RealtorOpt) and
+        // Access-anytime (SMSOptIn) steps. Same values those steps record;
+        // the SMS number is the contact step's phone, already saved there.
+        if (P) { psave(P.F.realtorOpt, "ok"); psave(P.F.smsOptIn, "true"); }
+        try { sessionStorage.removeItem("zbNoText"); } catch (e) {}
+        goToReport();
+        return;
+      }
       runZBeat("special");
     });
   }
@@ -467,7 +614,7 @@
   // ---- close / back ----
   modal.querySelectorAll("[data-close]").forEach(function (el) { el.addEventListener("click", close); });
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && !modal.hidden && (!DR || current === "contact")) close();
+    if (e.key === "Escape" && !modal.hidden && !ONE && (!DR || current === "contact")) close();
   });
   var backBtn = modal.querySelector("[data-back]");
   // (textPhone is initialized below; clicks only happen after init)
@@ -487,17 +634,18 @@
     else if (digits.length < 10) { err = "Please enter a valid phone number."; bad = phoneEl; }
     else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { err = "Please enter a valid email address."; bad = emailEl; }
     else if (termsCheck && !termsCheck.checked) { err = "Please check the box to agree to the terms."; bad = termsBox; }
+    else if (ONE && !intentValue) { err = "Please tell us if you\u2019re open to selling."; bad = chipsWrap; }
 
     if (err) {
       bad.classList.add("invalid");
       errEl.textContent = err; errEl.hidden = false;
-      if (bad === termsBox) {
+      if (bad === termsBox || bad === chipsWrap) {
         // Same treatment as the intent chips: shake the whole box and
         // bounce the message in — restartable on every repeat tap.
-        termsBox.classList.remove("shake");
+        bad.classList.remove("shake");
         errEl.classList.remove("pop");
-        void termsBox.offsetWidth;
-        termsBox.classList.add("shake");
+        void bad.offsetWidth;
+        bad.classList.add("shake");
         errEl.classList.add("pop");
       } else {
         errEl.classList.remove("pop");
@@ -510,13 +658,13 @@
     // never fired (autofill, z-param prefill), plus the submit-time record:
     // lifecycle flag, the exact TCPA text displayed, the TrustedForm cert
     // (their script fills a hidden xxTrustedFormCertUrl input when present),
-    // ListedQuestion default, and the contact opt-ins.
+    // and the contact opt-ins. (ListedQuestion is deliberately NOT sent from
+    // the client - Lucas 2026-09-14; listed status comes from property data.)
     if (P) {
       psave(P.F.name, name);
       psave(P.F.phone, phoneDigits(phoneEl.value));
       psave(P.F.email, email);
       psave(P.F.contactFormSubmit, "true");
-      psave(P.F.listedQuestion, "No"); // from OnboardAPI once that's ready
       // In the inline variant the matched line is hidden (names live in the
       // consent sentence) — record only what was actually displayed.
       var mEl = modal.querySelector(".lm-matched"), cEl = modal.querySelector(".lm-consent"),
@@ -538,10 +686,60 @@
           });
         }
       }
+      if (ONE) {
+        // The one submit stands in for the hero CTA, the questions step, the
+        // all-set (RealtorOpt) step and the Access-anytime (SMSOptIn) step.
+        psave(P.F.addressSubmitClicked, "true");
+        psave(P.F.contactFormDisplayed, "true");
+        if (!window.zbSelectedAddress && addr.value.trim()) psave(P.F.street, addr.value.trim());
+        psave(P.F.sellingTimeFrame, intentLabel || intentValue);
+        if (ZREASON) psave(P.F.whySelling, ZREASON);
+        psave(P.F.realtorOpt, "ok");
+        psave(P.F.smsOptIn, "true");
+        try { sessionStorage.removeItem("zbNoText"); } catch (e2) {}
+      }
     }
 
+    // One-submit path: everything has fired; the optional notes step is next.
+    if (ONE) { runZBeat("special"); return; }
     runZBeat("questions");
   });
+
+  // One-submit path, after the notes step: FinalizeLead under the finale beat,
+  // the RCS end hook, then try to close the in-app window the RCS/SMS link
+  // opened. window.close() only works where the host lets a script close the
+  // window (a tab the link opened with no history, on Chrome; never a Chrome
+  // Custom Tab or the iOS in-app Safari view) - so the thank-you page is the
+  // fallback, reached if the window is still here 400 ms later.
+  function endRcsSession() {
+    var url = window.RCS_END_URL;
+    if (!url) return;
+    var snap = {}, sid = "";
+    try { snap = JSON.parse(sessionStorage.getItem("pulseFields") || "{}"); sid = sessionStorage.getItem("pulseSID") || ""; } catch (e) {}
+    var body = JSON.stringify({ submissionID: sid, phone: snap.phone || "", event: "lead-complete", at: new Date().toISOString() });
+    try {
+      if (navigator.sendBeacon) { navigator.sendBeacon(url, new Blob([body], { type: "application/json" })); return; }
+      fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: body, keepalive: true }).catch(function () {});
+    } catch (e) {}
+  }
+  function closeOrThankYou() {
+    var done = false;
+    function nav() { if (!done) { done = true; window.location.href = THANKYOU_PAGE; } }
+    endRcsSession();
+    try { window.close(); } catch (e) {}
+    setTimeout(nav, 400);
+  }
+  function finishOne() {
+    if (zbeat) {
+      if (P) P.finalize();
+      runZBeatFinale(closeOrThankYou);
+    } else if (P) {
+      P.finalize().then(closeOrThankYou, closeOrThankYou);
+      setTimeout(closeOrThankYou, 2500);
+    } else {
+      closeOrThankYou();
+    }
+  }
 
   // ---- Access-anytime step: text the report link, before the all-set step ----
   // Prefilled with the contact step's phone; "Text my Report" needs 10
@@ -718,6 +916,7 @@
     if (P && specialText && specialText.value.trim()) {
       psave(P.F.somethingSpecial, specialText.value.trim());
     }
+    if (ONE) { finishOne(); return; }
     // Access-anytime step opens with the contact step's number in place.
     if (textPhone && !textPhone.value) textPhone.value = phoneEl.value;
     runZBeat(SMS_STEP && textPhone ? "textreport" : "allset");

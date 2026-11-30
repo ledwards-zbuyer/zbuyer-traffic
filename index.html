@@ -238,6 +238,17 @@
   .lm-matched .lm-optin{display:flex;align-items:center;gap:7px;margin-top:5px;cursor:pointer}
   .lm-matched .lm-optin input{margin:0;accent-color:var(--c1)}
   .lm-consent{font-size:11px;line-height:1.5;color:#7d8ca4;margin:0}
+  /* one-submit path: the address line above the title - quiet by design */
+  .lm-addr{position:relative;display:block;background:#E8F1FF;border:1px solid #C9DCF8;border-radius:12px;padding:11px 58px 12px 14px;margin:2px 0 12px} /* light blue (the terms box is the paler blue-grey --soft) */
+  .lm-addr[hidden]{display:none}
+  .lm-addr-lbl{display:block;text-transform:uppercase;letter-spacing:.07em;font-size:10px;font-weight:700;color:#8d99ad;margin-bottom:3px}
+  .lm-addr-txt{display:block;color:var(--ink);line-height:1.3}
+  .lm-addr-street{display:block;font-weight:700;font-size:15.5px}
+  .lm-addr-sec{display:block;font-weight:500;font-size:13px;color:var(--muted);margin-top:1px}
+  .lm-addr-edit{position:absolute;right:12px;bottom:9px;color:#8d99ad;font-weight:500;font-size:11.5px;line-height:1;text-decoration:underline;text-underline-offset:2px}
+  .lm-addr-edit:hover{color:var(--c1)}
+  .lm-form .lm-intent{margin:2px 0 6px}
+  .lm-agree.lm-agree-one{white-space:nowrap;overflow:hidden;display:block}
   /* carrier boilerplate rides inside the contact paragraph in bold;
      recipient names read plain (unbolded 2026-07-27) */
   .lm-consent .lm-carrier{font-weight:700}
@@ -335,6 +346,10 @@
       <button class="lm-x" type="button" data-close aria-label="Close">&times;</button>
 
       <div class="lm-screen" data-screen="contact">
+        <!-- Mini path (?engaged=1): the verified address, quietly, with an
+             edit link that is NOT the call to action (goes back to the hero
+             address form, then returns here). Hidden on every other path. -->
+        <div class="lm-addr" id="lmAddr" hidden><span class="lm-addr-txt" id="lmAddrTxt"></span><a href="#" class="lm-addr-edit" id="lmAddrEdit" aria-label="Edit address">edit</a></div>
         <h3 id="lm-title">Request Cash Value Estimate</h3>
         <p class="lm-sub">We combine automated valuation models with local expert knowledge to estimate your home&rsquo;s cash value.</p>
         <!-- TrustedForm tagged consent: the form is the OFFER; inputs, the

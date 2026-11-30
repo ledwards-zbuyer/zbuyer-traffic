@@ -61,6 +61,9 @@
     // The report page reads this to show the submitted address.
     try { sessionStorage.setItem("zbAddressDisplay", street + ", " + sec); } catch (e) {}
     syncClear();
+    // Mini path (?engaged=1): the lead modal listens for a verified address
+    // (manual pick, prepop or Google fallback alike) and opens on it.
+    try { document.dispatchEvent(new CustomEvent("zb:address", { detail: { street: street, sec: sec } })); } catch (e) {}
   }
 
   // Circled-X clear button: one tap wipes the address instead of backspacing.
@@ -387,6 +390,8 @@
       input.value = "";
       syncClear();
       if (window.PulseAPI) window.PulseAPI.save(window.PulseAPI.F.qsAddressSuccess, "false");
+      // One-submit path: nothing to land on - the hero address form stays.
+      try { document.dispatchEvent(new CustomEvent("zb:address-none")); } catch (e) {}
     };
 
     smartyTry(zstreet + (zcity ? " " + zcity : ""), zstate, "Validating pre-populated address from URL")
