@@ -705,7 +705,7 @@
     runZBeat("questions");
   });
 
-  // One-submit path, after the notes step: FinalizeLead under the finale beat,
+  // One-submit path, after the notes step: FinalizeLead under the short beat,
   // the RCS end hook, then try to close the in-app window the RCS/SMS link
   // opened. window.close() only works where the host lets a script close the
   // window (a tab the link opened with no history, on Chrome; never a Chrome
@@ -729,10 +729,21 @@
     try { window.close(); } catch (e) {}
     setTimeout(nav, 400);
   }
+  // Short beat with a callback (Lucas 2026-12-01: after the additional-info
+  // submit on the mini path use the shorter animation, not the full finale).
+  function runZBeatShort(cb) {
+    if (!zbeat) { cb(); return; }
+    var my = ++beatSeq;
+    show("zbeat");
+    zbeat.classList.remove("run", "run-full");
+    void zbeat.offsetWidth;
+    zbeat.classList.add("run");
+    setTimeout(function () { if (my === beatSeq) cb(); }, 1650);
+  }
   function finishOne() {
     if (zbeat) {
       if (P) P.finalize();
-      runZBeatFinale(closeOrThankYou);
+      runZBeatShort(closeOrThankYou);
     } else if (P) {
       P.finalize().then(closeOrThankYou, closeOrThankYou);
       setTimeout(closeOrThankYou, 2500);

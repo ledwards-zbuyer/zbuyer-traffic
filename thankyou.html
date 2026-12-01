@@ -18,8 +18,6 @@
   .addr b{color:var(--ink);font-weight:600}
   .cta{display:block;width:100%;border:0;border-radius:12px;background:var(--c1);color:#fff;font:inherit;font-size:17px;font-weight:700;padding:15px 18px;cursor:pointer;margin-top:8px}
   .cta:hover{background:var(--c1d)}
-  .closewin{display:block;width:100%;border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:500;padding:10px 0 2px;cursor:pointer;margin-top:4px}
-  .closewin:hover{color:var(--ink);text-decoration:underline}
   .fine{font-size:11.5px;color:#8d99ad;margin-top:14px}
   .foot{color:#6f7f9c;font-size:11.5px;margin-top:18px;text-align:center}
   .foot a{color:#9fb0cc}
@@ -32,7 +30,6 @@
     <h1>Thank you &mdash; your report is ready.</h1>
     <p class="addr" id="addr" hidden></p>
     <button type="button" class="cta" id="viewReport">View my report &rarr;</button>
-    <button type="button" class="closewin" id="closeWindow">Close this window</button>
     <p class="fine">No fees &middot; No obligation &middot; 100% free</p>
   </div>
   <p class="foot">&copy; 2026 zBuyer &middot; <a href="terms-classic-blue.html" target="_blank" rel="noopener">Terms</a> &middot; <a href="privacy-classic-blue.html" target="_blank" rel="noopener">Privacy</a></p>
@@ -48,13 +45,6 @@
     // opens the report.
     document.getElementById("viewReport").addEventListener("click", function () {
       window.location.href = REPORT_PAGE;
-    });
-    // Close button (Lucas 2026-12-01): a manual window.close() so the RCS
-    // webview can be tested for closing from the page; the server-side close
-    // is the next experiment. Browsers ignore it where a script did not open
-    // the window; the RCS host decides.
-    document.getElementById("closeWindow").addEventListener("click", function () {
-      try { window.close(); } catch (e) {}
     });
   })();
   </script>
