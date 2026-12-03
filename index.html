@@ -230,6 +230,12 @@
   @keyframes zbSpin{0%{transform:rotate(395deg)}25%{transform:rotate(395deg);animation-timing-function:cubic-bezier(.42,.05,.35,1)}92%,100%{transform:rotate(0deg)}}
   @keyframes zbWalkW{0%{transform:translate(99px,-180px);animation-timing-function:cubic-bezier(.2,.6,.3,1)}40%,100%{transform:translate(0,0)}}
   @keyframes zbWalkB{0%{transform:translate(-99px,180px);animation-timing-function:cubic-bezier(.2,.6,.3,1)}40%,100%{transform:translate(0,0)}}
+  /* Loading beat (address submit -> contact form, 2026-12-03): the one-shot lock-in, then a slow breathe until the session id arrives; caption walks the steps. */
+  .lm-zbeat.loading .zb-pair{animation:zbSpin 1.5s linear forwards,zbBreathe 1.8s ease-in-out 1.5s infinite}
+  @keyframes zbBreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+  .lm-zbeat-cap{margin:18px 0 0;font-size:14.5px;line-height:1.4;color:var(--muted,#5C6B82);text-align:center;min-height:1.4em;transition:opacity .22s ease}
+  .lm-zbeat-cap.fade{opacity:0}
+  .lm-zbeat-cap[hidden]{display:none}
   @media (prefers-reduced-motion:reduce){.zb-pair,.zb-w,.zb-b{transform:none!important;animation:none!important}}
   .lm-err[hidden]{display:none}
   .lm-disclosure{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:13px 15px;display:flex;flex-direction:column;gap:8px}
@@ -424,6 +430,7 @@
             </g>
           </g>
         </svg>
+        <p class="lm-zbeat-cap" aria-live="polite" hidden></p>
       </div>
 
       <!-- second TrustedForm OFFER: the SMS opt-in is its own consent moment -->

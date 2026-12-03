@@ -424,7 +424,7 @@
       setAddrLine(d.street || addr.value.trim(), d.sec || "");
       if (modal.hidden) {
         if (P) { psave(P.F.addressSubmitClicked, "true"); psave(P.F.contactFormDisplayed, "true"); }
-        open();
+        openLoading(open);
       }
       editing = false;
     });
@@ -601,6 +601,59 @@
   }
 
   // ---- open on hero submit (require an address first) ----
+
+  // ---- Address submit -> loading beat -> contact form (Lucas 2026-12-03) ----
+  // ISA's InitNewLead runs at page load (Besi) and the form must not open before its submissionID is
+  // here: a session without one loses every later save. The hero tap shows the Z beat with a caption
+  // that walks through what is being fetched, holds a minimum beat so a fast answer never flickers,
+  // and opens the contact step the moment the session exists. The last line holds (no looping back),
+  // a slow line appears after 12 s, and the beat keeps breathing until the id arrives. ?zbwait=ms
+  // holds the loader for a preview.
+  var LOAD_MIN_MS = 1400, LOAD_LINE_MS = 1500;
+  var LOAD_LINES = ["Locating your property\u2026", "Pulling the property record\u2026", "Checking recent sales nearby\u2026", "Matching local experts\u2026", "Preparing your report\u2026"];
+  var LOAD_SLOW = "Still working \u2014 thanks for your patience\u2026";
+  var zbeatCap = modal.querySelector(".lm-zbeat-cap");
+  var loadingNow = false;
+  function openLoading(done) {
+    if (loadingNow) return;
+    loadingNow = true;
+    var started = Date.now(), idx = 0, shown = "";
+    var previewMs = Number((new URLSearchParams(window.location.search)).get("zbwait") || 0);
+    lastFocus = document.activeElement;
+    modal.hidden = false;
+    document.body.style.overflow = "hidden";
+    if (zbeat) {
+      show("zbeat");
+      zbeat.classList.remove("run", "run-full", "loading");
+      void zbeat.offsetWidth;
+      zbeat.classList.add("run", "loading");
+    }
+    if (card) card.focus();
+    var sel = window.zbSelectedAddress || null;
+    var street = (sel && (sel.street || sel.street_line)) || addr.value.trim();
+    function setCap(t) {
+      if (!zbeatCap || t === shown) return;
+      shown = t;
+      zbeatCap.classList.add("fade");
+      setTimeout(function () { zbeatCap.textContent = t; zbeatCap.classList.remove("fade"); }, 220);
+    }
+    if (zbeatCap) { zbeatCap.hidden = false; zbeatCap.textContent = shown = (street ? "Locating " + street + "\u2026" : LOAD_LINES[0]); }
+    var capTimer = setInterval(function () {
+      idx++;
+      var elapsed = Date.now() - started;
+      if (elapsed > 12000) setCap(LOAD_SLOW);
+      else setCap(LOAD_LINES[Math.min(idx, LOAD_LINES.length - 1)]);
+    }, LOAD_LINE_MS);
+    var minWait = new Promise(function (r) { setTimeout(r, Math.max(LOAD_MIN_MS, previewMs)); });
+    var session = (P && P.waitForSession) ? P.waitForSession() : Promise.resolve("");
+    Promise.all([session, minWait]).then(function () {
+      clearInterval(capTimer);
+      if (zbeat) zbeat.classList.remove("loading");
+      if (zbeatCap) { zbeatCap.hidden = true; zbeatCap.textContent = ""; shown = ""; }
+      loadingNow = false;
+      done();
+    });
+  }
   heroForm.addEventListener("submit", function (e) {
     e.preventDefault();
     if (!addr.value.trim()) { addr.focus(); return; }
@@ -608,7 +661,7 @@
     // a raw typed address still reaches the partial lead as the street field.
     if (P && !window.zbSelectedAddress) psave(P.F.street, addr.value.trim());
     if (P) { psave(P.F.addressSubmitClicked, "true"); psave(P.F.contactFormDisplayed, "true"); }
-    open();
+    openLoading(open);
   });
 
   // ---- close / back ----

@@ -230,9 +230,30 @@
     });
   }
 
+  // Resolves with the submissionID, retrying InitNewLead every 2 s until ISA answers. 2026-12-03: ISA's
+  // InitNewLead was timing out at the server's limit and a session with no id loses every later save,
+  // so the address submit now waits here (Lucas: "we will wait for InitNewLead to respond with a
+  // submissionID"). Never rejects; onRetry(n) lets the caller change its caption.
+  function waitForSession(onRetry) {
+    if (sid) return Promise.resolve(sid);
+    var tries = 0;
+    return new Promise(function (resolve) {
+      (function attempt() {
+        Promise.resolve().then(function () { return init(); }).then(function (s) { return s; }, function () { return ""; })
+          .then(function (s) {
+            if (s) return resolve(s);
+            tries++;
+            if (onRetry) { try { onRetry(tries); } catch (e) {} }
+            setTimeout(attempt, 2000);
+          });
+      })();
+    });
+  }
+
   window.PulseAPI = {
     F: F,
     init: init,
+    waitForSession: waitForSession,
     save: save,
     finalize: finalize,
     getOptInContacts: getOptInContacts,
